@@ -39,7 +39,7 @@ func HasDockerNetworkServices() {
 func hasDockerDaemon() {
 	hasSocket, details := sockets.HasLocalPort("2375")
 	if hasSocket {
-		events.HandleVulnerability(events.Docker, "docker daemon found", "has_docker_socket", details)
+		events.HandleVulnerability(events.Docker, "docker daemon found", "has_docker_daemon", details)
 	} else {
 		gateway_ip := strings.Split(details, ":")[0]
 		events.HandleInfo("found gateway IP for docker host", gateway_ip)
