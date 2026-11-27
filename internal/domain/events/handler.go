@@ -4,9 +4,9 @@
 package events
 
 import (
+	_ "conqueror/internal/logger"
 	"encoding/json"
 	"fmt"
-	_ "conqueror/internal/logger"
 	"log/slog"
 	"sync"
 )
@@ -72,6 +72,7 @@ func getResultJson() *resultJson {
 			Errors:          []string{},
 			Metadata: map[string]string{
 				"json_version": "2.0",
+				"environment":  "unknown",
 			},
 		}
 	})
