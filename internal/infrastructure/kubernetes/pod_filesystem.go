@@ -34,3 +34,11 @@ func HasK8sNamespace() (string, bool) {
 		return string(namespace), true
 	}
 }
+
+func HasK8sEnv() (string, bool) {
+	if os.Getenv("KUBERNETES_SERVICE_HOST") != "" {
+		return "KUBERNETES_SERVICE_HOST", true
+	} else {
+		return "KUBERNETES_SERVICE_HOST", false
+	}
+}

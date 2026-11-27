@@ -18,7 +18,6 @@ import (
 )
 
 func checkPodsNamespace(pod *Pod) {
-	events.HandleMetaInfo("namespace", pod.Namespace)
 	events.HandleInfo("checking the pods namespace "+pod.Namespace+":", "")
 	checkRBAC(pod.Namespace, pod)
 }

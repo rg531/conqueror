@@ -42,10 +42,11 @@ func main() {
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ Kubernetes Checks ] -----", "")
 	service := kubernetes.NewService()
-	isKubernetes := service.HasApiToken()
-	if isKubernetes {
-		service.HasDangerousServiceAccount()
-		service.HasDangerousRBAC()
+	if service.IsKubernetesEnv() {
+		if service.HasApiToken() {
+			service.HasDangerousServiceAccount()
+			service.HasDangerousRBAC()
+		}
 	}
 
 	events.HandleInfo("", "")

@@ -28,19 +28,37 @@ func NewService() *Service {
 }
 
 func (s *Service) HasApiToken() bool {
+	// 1) check for K8s API token:
 	proof, success := kubernetes.HasK8sToken()
 	if success {
 		events.HandleVulnerability(events.Kubernetes, "Kubernetes API token found", "has_k8s_api_token", proof)
 		events.HandleMetaInfo("environment", "kubernetes")
 	} else {
 		events.HandleInfo("no kubernetes API token found", proof)
+		events.HandleMetaInfo("serviceaccount", "unknown")
 	}
+	// 2) check for K8s namespace file:
 	proof, success = kubernetes.HasK8sNamespace()
 	if success {
 		events.HandleInfo("kubernetes namespace found", proof)
+		events.HandleMetaInfo("namespace", proof)
 		s.pod.Namespace = proof
 	} else {
-		events.HandleInfo("no kubernetes namespace found", proof) //
+		events.HandleInfo("no kubernetes namespace found", proof)
+		events.HandleMetaInfo("namespace", "unknown")
+	}
+	return success
+}
+
+func (s *Service) IsKubernetesEnv() bool {
+	// check for K8s environment variables:
+	proof, success := kubernetes.HasK8sEnv()
+	if success {
+		events.HandleMetaInfo("environment", "kubernetes")
+		events.HandleVulnerability(events.Kubernetes, "kubernetes environment variables found", "has_k8s_env_vars_informational", proof)
+		s.pod.Namespace = proof
+	} else {
+		events.HandleInfo("no environment variables found", proof)
 	}
 	return success
 }
