@@ -5,7 +5,7 @@ package main
 
 import (
 	"conqueror/internal/domain/cloud"
-	"conqueror/internal/domain/docker"
+	"conqueror/internal/domain/container"
 	"conqueror/internal/domain/events"
 	"conqueror/internal/domain/kubernetes"
 	"conqueror/internal/domain/local"
@@ -32,11 +32,15 @@ func main() {
 	local.GetEnv()
 
 	events.HandleInfo("", "")
-	events.HandleInfo("----- [ Docker Checks ] -----", "")
-	isDockerNative := docker.IsDockerEnv()
+	events.HandleInfo("----- [ Container Checks ] -----", "")
+	isDockerNative := container.IsDockerEnv()
 	if isDockerNative {
-		docker.HasDockerSocket()
-		docker.HasDockerNetworkServices()
+		container.HasDockerSocket()
+		container.HasDockerNetworkServices()
+	}
+	isContainerd := container.IsContainerdEnv()
+	if isContainerd {
+		container.HasContainerdSocket()
 	}
 
 	events.HandleInfo("", "")

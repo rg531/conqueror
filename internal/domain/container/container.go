@@ -1,17 +1,17 @@
 // Copyright 2026 Florian Krutzler
 // SPDX-License-Identifier: Apache-2.0
 
-package docker
+package container
 
 import (
 	"conqueror/internal/domain/events"
-	"conqueror/internal/infrastructure/sockets"
+	"conqueror/internal/infrastructure/container"
 	_ "conqueror/internal/logger"
 	"strings"
 )
 
 func IsDockerEnv() bool {
-	proof, success := sockets.IsDockerEnv()
+	proof, success := container.IsDockerEnv()
 	if success {
 		events.HandleMetaInfo("environment", "docker")
 		events.HandleInfo("docker environment found", proof)
@@ -21,11 +21,29 @@ func IsDockerEnv() bool {
 	return success
 }
 func HasDockerSocket() {
-	proof, success := sockets.HasDockerSocket()
+	proof, success := container.HasDockerSocket()
 	if success {
 		events.HandleVulnerability(events.Docker, "docker socket found", "has_docker_socket", proof)
 	} else {
 		events.HandleInfo("no docker socket found", proof)
+	}
+}
+func IsContainerdEnv() bool {
+	proof, success := container.IsContainerdEnv()
+	if success {
+		events.HandleMetaInfo("environment", "containerd") // at this point it can be kubernetes as well, in this case we overwrite it later.
+		events.HandleInfo("containerd environment found", proof)
+	} else {
+		events.HandleInfo("no containerd environment found", proof)
+	}
+	return success
+}
+func HasContainerdSocket() {
+	proof, success := container.HasContainerdSocket()
+	if success {
+		events.HandleVulnerability(events.Docker, "containerd socket found", "has_containerd_socket", proof)
+	} else {
+		events.HandleInfo("no containerd socket found", proof)
 	}
 }
 
@@ -37,7 +55,7 @@ func HasDockerNetworkServices() {
 	hasSSHService()
 }
 func hasDockerDaemon() {
-	hasSocket, details := sockets.HasLocalPort("2375")
+	hasSocket, details := container.HasLocalPort("2375")
 	if hasSocket {
 		events.HandleVulnerability(events.Docker, "docker daemon found", "has_docker_daemon", details)
 	} else {
@@ -47,7 +65,7 @@ func hasDockerDaemon() {
 	}
 }
 func hasDockerTLSDaemon() {
-	hasSocket, details := sockets.HasLocalPort("2376")
+	hasSocket, details := container.HasLocalPort("2376")
 	if hasSocket {
 		events.HandleVulnerability(events.Docker, "docker TLS daemon found", "has_docker_tls_daemon", details)
 	} else {
@@ -55,7 +73,7 @@ func hasDockerTLSDaemon() {
 	}
 }
 func hasDockerSwarm() {
-	hasSocket, details := sockets.HasLocalPort("2377")
+	hasSocket, details := container.HasLocalPort("2377")
 	if hasSocket {
 		events.HandleVulnerability(events.Docker, "docker swarm found", "has_docker_swarm", details)
 	} else {
@@ -63,7 +81,7 @@ func hasDockerSwarm() {
 	}
 }
 func hasDockerOverlayNetwork() {
-	hasSocket, details := sockets.HasLocalPort("7946")
+	hasSocket, details := container.HasLocalPort("7946")
 	if hasSocket {
 		events.HandleVulnerability(events.Docker, "docker overlay network found", "has_docker_overlay_network", details)
 	} else {
@@ -71,8 +89,8 @@ func hasDockerOverlayNetwork() {
 	}
 }
 func hasSSHService() {
-	hasSocket1, details1 := sockets.HasLocalPort("22")
-	hasSocket2, details2 := sockets.HasLocalPort("2222")
+	hasSocket1, details1 := container.HasLocalPort("22")
+	hasSocket2, details2 := container.HasLocalPort("2222")
 	if hasSocket1 {
 		events.HandleVulnerability(events.Docker, "SSH service found", "has_ssh_service", details1)
 	}

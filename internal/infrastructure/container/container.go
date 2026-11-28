@@ -1,7 +1,7 @@
 // Copyright 2026 Florian Krutzler
 // SPDX-License-Identifier: Apache-2.0
 
-package sockets
+package container
 
 import (
 	"encoding/hex"
@@ -13,13 +13,23 @@ import (
 )
 
 const DEFAULT_GATEWAY_IP = "172.17.0.1"
-const ENV_PATH = "/.dockerenv"
 
-var SOCKET_PATHS = []string{
+const DOCKER_ENV_PATH = "/.dockerenv"
+const CONTAINERD_ENV_PATH = "/run/containerd"
+
+var DOCKER_SOCKET_PATHS = []string{
 	"/var/run/docker.sock",
 	"/run/docker.sock",
 	"/var/run/dockershim.sock",
 	"/home/developer/docker.sock",
+}
+var CONTAINERD_SOCKET_PATHS = []string{
+	"/run/containerd/containerd.sock",
+	"/var/run/containerd/containerd.sock",
+	"/run/k3s/containerd/containerd.sock",
+	"/var/run/k3s/containerd/containerd.sock",
+	"/var/snap/microk8s/common/run/containerd.sock",
+	"/run/user/1000/containerd/containerd.sock",
 }
 
 var linux_gateway_ip string
@@ -29,20 +39,42 @@ func GetLinuxGatewayIP() string {
 }
 
 func IsDockerEnv() (string, bool) {
-	_, err := os.Stat(ENV_PATH)
+	_, err := os.Stat(DOCKER_ENV_PATH)
 	if err != nil {
-		return ENV_PATH + " not found", false
+		return DOCKER_ENV_PATH + " not found", false
 	} else {
-		return ENV_PATH + " found", true
+		return DOCKER_ENV_PATH + " found", true
 	}
 }
+
 func HasDockerSocket() (string, bool) {
-	for _, path := range SOCKET_PATHS {
+	for _, path := range DOCKER_SOCKET_PATHS {
 		if fileExists(path) {
 			return path + " found", true
 		}
 	}
-	return "docker socket not found in " + strings.Join(SOCKET_PATHS, ","), false
+	return "docker socket not found in " + strings.Join(DOCKER_SOCKET_PATHS, ","), false
+}
+
+func IsContainerdEnv() (string, bool) {
+	if _, err := os.Stat(CONTAINERD_ENV_PATH); err == nil {
+		return CONTAINERD_ENV_PATH + " found", true
+	}
+	if data, err := os.ReadFile("/proc/1/cgroup"); err == nil {
+		if strings.Contains(string(data), "containerd") {
+			return "containerd found in /proc/1/cgroup", true
+		}
+	}
+	return CONTAINERD_ENV_PATH + " not found and no indicators in /proc/1/cgroup found", false
+}
+
+func HasContainerdSocket() (string, bool) {
+	for _, path := range CONTAINERD_SOCKET_PATHS {
+		if fileExists(path) {
+			return path + " found", true
+		}
+	}
+	return "containerd socket not found in " + strings.Join(CONTAINERD_SOCKET_PATHS, ","), false
 }
 
 func fileExists(path string) bool {
