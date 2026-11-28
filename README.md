@@ -1,6 +1,6 @@
 # CONQUEROR
 
-**Container Query, Oberservation and Recon**
+**Container Query, Observation and Recon**
 
 A lightweight vulnerability and security-posture scanner built to run inside containers, specifically targeting Docker and Kubernetes environments.
 
