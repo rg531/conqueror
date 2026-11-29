@@ -77,6 +77,10 @@ func (s *Service) DiscoverNodeServices() {
 			events.HandleInfo("did not find any common node TCP ports reachable in container", "node IP is "+nodeIp)
 		}
 	}
+	if sockets.HasTcpPort("kubernetes.default.svc", "443") {
+		// no need to log negative check, as this is informational only in our results, not a real vulnerability:
+		events.HandleVulnerability(events.Kubernetes, "kubernetes API server reachable inside container", "k8s_api_server_reachable", "kubernetes.default.svc:443 reachable")
+	}
 }
 
 func (s *Service) HasDangerousServiceAccount() {
