@@ -33,6 +33,7 @@ func main() {
 
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ Container Checks ] -----", "")
+	container.GetHostIp()
 	isDockerNative := container.IsDockerEnv()
 	if isDockerNative {
 		container.HasDockerSocket()
@@ -47,6 +48,7 @@ func main() {
 	events.HandleInfo("----- [ Kubernetes Checks ] -----", "")
 	service := kubernetes.NewService()
 	if service.IsKubernetesEnv() {
+		service.DiscoverNodeServices()
 		if service.HasApiToken() {
 			service.HasDangerousServiceAccount()
 			service.HasDangerousRBAC()

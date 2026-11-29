@@ -5,6 +5,7 @@ package container
 
 import (
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -12,7 +13,11 @@ import (
 	"time"
 )
 
-const DEFAULT_GATEWAY_IP = "172.17.0.1"
+// do not use default IPs so guarentee safe-checks and in-scope testing:
+//const DEFAULT_DOCKER_GATEWAY = "172.17.0.1"
+//const DEFAULT_CONTAINERD_GATEWAY = "10.4.0.1"
+
+const DEFAULT_GATEWAY_IP = "127.0.0.1"
 
 const DOCKER_ENV_PATH = "/.dockerenv"
 const CONTAINERD_ENV_PATH = "/run/containerd"
@@ -34,9 +39,9 @@ var CONTAINERD_SOCKET_PATHS = []string{
 
 var linux_gateway_ip string
 
-func GetLinuxGatewayIP() string {
-	return linux_gateway_ip
-}
+//func GetLinuxGatewayIP() string {
+//	return linux_gateway_ip
+//}
 
 func IsDockerEnv() (string, bool) {
 	_, err := os.Stat(DOCKER_ENV_PATH)
@@ -87,7 +92,7 @@ func fileExists(path string) bool {
 }
 
 func HasLocalPort(port string) (bool, string) {
-	addr := getLinuxGatewayIP() + ":" + port
+	addr := GetLinuxGatewayIP() + ":" + port
 	timeout := 300 * time.Millisecond
 	conn, err := net.DialTimeout("tcp", addr, timeout)
 	if err == nil {
@@ -97,7 +102,7 @@ func HasLocalPort(port string) (bool, string) {
 	return false, addr + " not available"
 }
 
-func getLinuxGatewayIP() string {
+func GetLinuxGatewayIP() string {
 	if linux_gateway_ip != "" {
 		return linux_gateway_ip
 	}
@@ -126,4 +131,48 @@ func getLinuxGatewayIP() string {
 func setLinuxGatewayIP(ip string) string {
 	linux_gateway_ip = ip
 	return ip
+}
+
+// draft -- could be used in infra/container.go
+func fromEtcHosts() (string, error) {
+	data, err := os.ReadFile("/etc/hosts")
+	if err != nil {
+		return "", fmt.Errorf("failed to read /etc/hosts: %w", err)
+	}
+	hostname, _ := os.Hostname()
+	var derivedGateway string
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		ip := net.ParseIP(fields[0])
+		if ip == nil || ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsMulticast() {
+			continue
+		}
+		for _, alias := range fields[1:] {
+			if alias == "host.docker.internal" || alias == "host.containers.internal" {
+				return ip.String(), nil
+			}
+			// derrive node IP from container IP: 10.244.3.187 -> 10.244.3.1
+			if alias == hostname {
+				if ip4 := ip.To4(); ip4 != nil {
+					gw := make(net.IP, 4)
+					copy(gw, ip4)
+					gw[3] = 1
+					if !gw.Equal(ip4) {
+						derivedGateway = gw.String()
+					}
+				}
+			}
+		}
+	}
+	if derivedGateway != "" {
+		return derivedGateway, nil
+	}
+	return "", errors.New("no valid node IP found in /etc/hosts")
 }

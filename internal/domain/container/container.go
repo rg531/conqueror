@@ -10,6 +10,15 @@ import (
 	"strings"
 )
 
+func GetHostIp() {
+	hostIp := container.GetLinuxGatewayIP()
+	if hostIp != container.DEFAULT_GATEWAY_IP {
+		events.HandleInfo("found gateway/host IP", hostIp)
+	} else {
+		events.HandleInfo("did not find gateway/host IP", "")
+	}
+}
+
 func IsDockerEnv() bool {
 	proof, success := container.IsDockerEnv()
 	if success {
@@ -47,6 +56,7 @@ func HasContainerdSocket() {
 	}
 }
 
+// TODO could be reduced to a simple portscan result and move understanding of ports to a later stage so results are compact:
 func HasDockerNetworkServices() {
 	hasDockerDaemon()
 	hasDockerTLSDaemon()
