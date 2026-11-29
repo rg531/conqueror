@@ -6,9 +6,11 @@ package container
 import (
 	"conqueror/internal/domain/events"
 	"conqueror/internal/infrastructure/container"
+	"conqueror/internal/infrastructure/sockets"
 	_ "conqueror/internal/logger"
-	"strings"
 )
+
+var DANGEROUS_TCP_PORTS = []string{"22", "80", "443", "2222", "2375", "2376", "2377", "3000", "5000", "7946", "8080", "8443", "9000", "9090", "9100", "9443"}
 
 func GetHostIp() {
 	hostIp := container.GetLinuxGatewayIP()
@@ -56,58 +58,15 @@ func HasContainerdSocket() {
 	}
 }
 
-// TODO could be reduced to a simple portscan result and move understanding of ports to a later stage so results are compact:
-func HasDockerNetworkServices() {
-	hasDockerDaemon()
-	hasDockerTLSDaemon()
-	hasDockerSwarm()
-	hasDockerOverlayNetwork()
-	hasSSHService()
-}
-func hasDockerDaemon() {
-	hasSocket, details := container.HasLocalPort("2375")
-	if hasSocket {
-		events.HandleVulnerability(events.Docker, "docker daemon found", "has_docker_daemon", details)
-	} else {
-		gateway_ip := strings.Split(details, ":")[0]
-		events.HandleInfo("found gateway IP for docker host", gateway_ip)
-		events.HandleInfo("no docker daemon found", details)
-	}
-}
-func hasDockerTLSDaemon() {
-	hasSocket, details := container.HasLocalPort("2376")
-	if hasSocket {
-		events.HandleVulnerability(events.Docker, "docker TLS daemon found", "has_docker_tls_daemon", details)
-	} else {
-		events.HandleInfo("no docker TLS daemon found", details)
-	}
-}
-func hasDockerSwarm() {
-	hasSocket, details := container.HasLocalPort("2377")
-	if hasSocket {
-		events.HandleVulnerability(events.Docker, "docker swarm found", "has_docker_swarm", details)
-	} else {
-		events.HandleInfo("no docker swarm found", details)
-	}
-}
-func hasDockerOverlayNetwork() {
-	hasSocket, details := container.HasLocalPort("7946")
-	if hasSocket {
-		events.HandleVulnerability(events.Docker, "docker overlay network found", "has_docker_overlay_network", details)
-	} else {
-		events.HandleInfo("no docker overlay network found", details)
-	}
-}
-func hasSSHService() {
-	hasSocket1, details1 := container.HasLocalPort("22")
-	hasSocket2, details2 := container.HasLocalPort("2222")
-	if hasSocket1 {
-		events.HandleVulnerability(events.Docker, "SSH service found", "has_ssh_service", details1)
-	}
-	if hasSocket2 {
-		events.HandleVulnerability(events.Docker, "SSH service found", "has_ssh_service", details2)
-	}
-	if !hasSocket1 && !hasSocket2 {
-		events.HandleInfo("no SSH service found", "ports 22,2222 not available")
+func HasContainerRuntimeServices() {
+	hostIp := container.GetLinuxGatewayIP()
+	if hostIp != container.DEFAULT_GATEWAY_IP {
+		openPorts := sockets.PortScan(hostIp, DANGEROUS_TCP_PORTS)
+		if openPorts != "" {
+			proof := "ip=" + hostIp + ", ports=" + openPorts
+			events.HandleVulnerability(events.Kubernetes, "container-host TCP ports reachable inside container", "cri_tcp_ports_reachable", proof)
+		} else {
+			events.HandleInfo("did not find any common container-host TCP ports reachable in container", "container-host IP is "+hostIp)
+		}
 	}
 }
