@@ -64,7 +64,7 @@ func HasContainerRuntimeServices() {
 		openPorts := sockets.PortScan(hostIp, DANGEROUS_TCP_PORTS)
 		if openPorts != "" {
 			proof := "ip=" + hostIp + ", ports=" + openPorts
-			events.HandleVulnerability(events.Kubernetes, "container-host TCP ports reachable inside container", "cri_tcp_ports_reachable", proof)
+			events.HandleVulnerability(events.Docker, "container-host TCP ports reachable inside container", "cri_tcp_ports_reachable", proof)
 		} else {
 			events.HandleInfo("did not find any common container-host TCP ports reachable in container", "container-host IP is "+hostIp)
 		}
