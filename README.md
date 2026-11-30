@@ -65,13 +65,6 @@ kubectl exec -i -n $namespace $pod -- /tmp/conqueror --json
 
 ![Example output:](docs/cli_1.png)
 
-## What to do with the findings?
-
-If you need help in professionally rating and resolving those findings for your environment,
-feel free to connect with me on linkedin or upwork:
-- https://linkedin.com/in/florian-krutzler-b546253b9
-- https://www.upwork.com/freelancers/~014e7753a9142b48d6
-
 ## Security, Compliance & Transparency
 
 Because `CONQUEROR` is designed to run directly inside sensitive container environments, it follows strict transparency and least-privilege principles:
@@ -82,7 +75,7 @@ Because `CONQUEROR` is designed to run directly inside sensitive container envir
 - **Auditable System & Network Access:**
   - **Filesystem & OS (`os`, `os/user`):** Reads `/proc`, `/etc`, environment variables (`os.Environ`), hostname, user/group IDs, mount information, and typical container-related files such as `/.dockerenv` or `docker.sock`.
   - **Subprocess (`os/exec`):** Executes a single read-only command (`uname -a`) to determine kernel details.
-  - **Local Network & Sockets (`net`):** Inspects local network interfaces (`net.InterfaceAddrs`) and probes local Unix/TCP sockets (`net.DialTimeout`) for exposed Docker daemons.
+  - **Local Network & Sockets (`net`):** Inspects local network interfaces (`net.InterfaceAddrs`) and probes local Unix/TCP sockets (`net.DialTimeout`) on loopback, discovered host/node gateways, and internal cluster endpoints (`kubernetes.default.svc`) for exposed runtime or management services.
   - **Cloud Metadata (`net/http`):** Performs read-only `GET` requests to the link-local address `http://169.254.169.254` to detect cloud provider metadata endpoints (AWS, GCP, Azure, etc.).
   - **Kubernetes API (`k8s.io/client-go`):** Uses the pod's mounted ServiceAccount token (in-cluster config) to perform read-only RBAC self-subject access reviews and permission checks (note that the kubernetes API uses HTTP POST for some of those calls although they boil down to a 'list' or 'get' in API terms).
 

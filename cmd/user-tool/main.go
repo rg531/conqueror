@@ -18,7 +18,7 @@ func main() {
 	mode := GetMode()
 	events.SetMode(mode)
 
-	events.HandleInfo("----- CONQUEROR v1.2.1 -----", "")
+	events.HandleInfo("----- CONQUEROR v1.3.0 -----", "")
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ OS Checks ] -----", "")
 	local.GetSystemIdentity()
@@ -34,10 +34,10 @@ func main() {
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ Container Checks ] -----", "")
 	container.GetHostIp()
+	container.HasContainerRuntimeServices()
 	isDockerNative := container.IsDockerEnv()
 	if isDockerNative {
 		container.HasDockerSocket()
-		container.HasDockerNetworkServices()
 	}
 	isContainerd := container.IsContainerdEnv()
 	if isContainerd {
