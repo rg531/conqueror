@@ -7,7 +7,16 @@ import (
 	"conqueror/internal/domain/events"
 	"conqueror/internal/infrastructure/cloud"
 	"conqueror/internal/infrastructure/linux"
+	"encoding/json"
 	"regexp"
+	"strings"
+)
+
+var (
+	rxNonHTML = regexp.MustCompile(`(?is)^\s*<!doctype|^\s*<html`)
+	rxToken   = regexp.MustCompile(`"(access_token|SecretAccessKey)"`)
+	rxSSHKey  = regexp.MustCompile(`^(ssh-(rsa|ed25519|dss)|ecdsa-sha2-)`)
+	rxBase64  = regexp.MustCompile(`^[A-Za-z0-9+/=\r\n]+$`)
 )
 
 var IMDSEndpoints = []string{
@@ -78,9 +87,23 @@ func CheckEnv() {
 
 func CheckIMDSEndpoints() {
 	for _, endpoint := range IMDSEndpoints {
-		isReachable := cloud.IsReachableEndpoint(endpoint)
-		if isReachable {
-			events.HandleVulnerability(events.Cloud, "found IMDS endpoint", "found_cloud_imds_endpoint", cloud.BASE_URL+"endpoint")
+		isReachable, body := cloud.Is200Endpoint(endpoint)
+
+		if isReachable && len(body) > 0 && !rxNonHTML.MatchString(body) {
+			proof := ""
+			switch {
+			case rxToken.MatchString(body):
+				proof = "credentials/token"
+			case rxSSHKey.MatchString(body):
+				proof = "ssh-key"
+			case strings.HasPrefix(body, "{") && json.Valid([]byte(body)):
+				proof = "json"
+			case len(body) > 20 && rxBase64.MatchString(body):
+				proof = "base64"
+			default:
+				proof = "plaintext"
+			}
+			events.HandleVulnerability(events.Cloud, "found IMDS endpoint", "found_cloud_imds_endpoint", "url="+cloud.BASE_URL+endpoint+", pattern="+proof)
 		}
 	}
 }

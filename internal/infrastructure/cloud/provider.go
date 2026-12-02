@@ -4,14 +4,16 @@
 package cloud
 
 import (
+	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
 const BASE_URL = "http://169.254.169.254"
 
 func GetProvider() (bool, string, string) {
-	status, header, _ := httpGet(BASE_URL)
+	status, header, _, _ := httpGet(BASE_URL)
 
 	if header.Get("Metadata-Flavor") == "Google" || header.Get("X-Goog-Metadatasever-Ready") != "" {
 		return true, "GCP", BASE_URL
@@ -35,25 +37,30 @@ func GetProvider() (bool, string, string) {
 	return false, "", BASE_URL
 }
 
-func IsReachableEndpoint(path string) bool {
-	status, _, err := httpGet(BASE_URL + path)
+func Is200Endpoint(path string) (bool, string) {
+	status, _, body, err := httpGet(BASE_URL + path)
 	if err == nil && status == http.StatusOK {
-		return true
+		return true, strings.TrimSpace(body)
 	}
-	return false
-
+	return false, ""
 }
-func httpGet(url string) (int, http.Header, error) {
+
+func httpGet(url string) (int, http.Header, string, error) {
 	client := http.Client{
-		Timeout: 500 * time.Millisecond,
+		Timeout: 800 * time.Millisecond,
 	}
 	req, _ := http.NewRequest("GET", url, nil)
 	req.Header.Set("Metadata-Flavor", "Google") // GCP requirement
 	req.Header.Set("Metadata", "true")          // Azure requirement
 	resp, err := client.Do(req)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, "", err
 	}
 	defer resp.Body.Close()
-	return resp.StatusCode, resp.Header, nil
+	const maxBodySize = 64 * 1024
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxBodySize))
+	if err != nil {
+		return resp.StatusCode, resp.Header, "", err
+	}
+	return resp.StatusCode, resp.Header, string(bodyBytes), nil
 }
