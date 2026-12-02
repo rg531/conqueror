@@ -10,25 +10,35 @@ import (
 	"time"
 )
 
-const BASE_URL = "http://169.254.169.254"
+type Provider string
 
-func GetProvider() (bool, string, string) {
+const (
+	AWS       Provider = "AWS"
+	GCP       Provider = "GCP"
+	Azure     Provider = "Azure"
+	OpenStack Provider = "OpenStack"
+	Other     Provider = "Other"
+)
+
+const BASE_URL = "http://192.168.8.143:8000" // 169.254.169.254"
+
+func GetProvider() (bool, Provider, string) {
 	status, header, _, _ := httpGet(BASE_URL)
 
 	if header.Get("Metadata-Flavor") == "Google" || header.Get("X-Goog-Metadatasever-Ready") != "" {
-		return true, "GCP", BASE_URL
+		return true, GCP, BASE_URL
 	}
 	if header.Get("X-Ms-Metadata-Status") != "" || header.Get("X-Ms-Request-Id") != "" {
-		return true, "AZURE", BASE_URL
+		return true, Azure, BASE_URL
 	}
 	if header.Get("X-OpenStack-API-Version") != "" {
-		return true, "OpenStack", BASE_URL
+		return true, OpenStack, BASE_URL
 	}
 	if header.Get("Server") == "EC2ws" {
-		return true, "AWS", BASE_URL
+		return true, AWS, BASE_URL
 	}
 	if status == http.StatusOK {
-		return true, "unknown cloud provider", BASE_URL
+		return true, Other, BASE_URL
 	}
 
 	// no error check needed,

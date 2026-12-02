@@ -57,10 +57,10 @@ func main() {
 
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ Cloud Checks ] -----", "")
-	isRunningInCloud := cloud.IsRunningInCloud()
+	isRunningInCloud, provider := cloud.IsRunningInCloud()
 	if isRunningInCloud {
 		cloud.CheckEnv()
-		cloud.CheckIMDSEndpoints()
+		cloud.CheckIMDSEndpoints(provider)
 	}
 
 	events.HandleMetaInfo("starttime", startTime)

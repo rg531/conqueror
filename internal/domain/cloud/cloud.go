@@ -19,44 +19,43 @@ var (
 	rxBase64  = regexp.MustCompile(`^[A-Za-z0-9+/=\r\n]+$`)
 )
 
-var IMDSEndpoints = []string{
-	// AWS
+var AwsEndpoints = []string{
 	"/latest/meta-data/",
 	"/latest/meta-data/iam/security-credentials/",
 	"/latest/user-data",
 	"/latest/meta-data/public-keys/0/openssh-key",
 	"/latest/meta-data/identity-credentials/ec2/security-credentials/ec2-instance",
-
-	// GCP
+}
+var GcpEndpoints = []string{
 	"/computeMetadata/v1/instance/service-accounts/",
 	"/computeMetadata/v1/instance/service-accounts/default/token",
 	"/computeMetadata/v1/instance/service-accounts/default/scopes",
 	"/computeMetadata/v1/instance/attributes/kube-env",
 	"/computeMetadata/v1/instance/attributes/user-data",
-
-	// Azure
+}
+var AzureEndpoints = []string{
 	"/metadata/instance?api-version=2021-02-01",
 	"/metadata/instance/compute/userData?api-version=2021-02-01&format=text",
 	"/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://azure.com",
-
-	// OpenStack
+}
+var OpenstackEndpoints = []string{
 	"/openstack/latest/meta_data.json",
 	"/openstack/latest/user_data",
-
-	// DigitalOcean
-	"/metadata/v1.json",
+}
+var OtherEndpoints = []string{
+	"/metadata/v1.json", // DigitalOcean
 }
 
-func IsRunningInCloud() bool {
+func IsRunningInCloud() (bool, cloud.Provider) {
 	inCloud, provider, url := cloud.GetProvider()
 	if inCloud {
 		events.HandleMetaInfo("environment", "cloud")
-		events.HandleMetaInfo("cloud_provider", provider)
-		events.HandleVulnerability(events.Cloud, "cloud provider found", "cloud_provider_found", provider+" at "+url)
+		events.HandleMetaInfo("cloud_provider", string(provider))
+		events.HandleVulnerability(events.Cloud, "cloud provider found", "cloud_provider_found", string(provider)+" at "+url)
 	} else {
 		events.HandleInfo("no cloud provider found", "could not reach "+url)
 	}
-	return inCloud
+	return inCloud, provider
 }
 
 func CheckEnv() {
@@ -85,8 +84,8 @@ func CheckEnv() {
 	}
 }
 
-func CheckIMDSEndpoints() {
-	for _, endpoint := range IMDSEndpoints {
+func CheckIMDSEndpoints(provider cloud.Provider) {
+	for _, endpoint := range getEndpointsPerProvider(provider) {
 		isReachable, body := cloud.Is200Endpoint(endpoint)
 
 		if isReachable && len(body) > 0 && !rxNonHTML.MatchString(body) {
@@ -103,7 +102,21 @@ func CheckIMDSEndpoints() {
 			default:
 				proof = "plaintext"
 			}
-			events.HandleVulnerability(events.Cloud, "found IMDS endpoint", "found_cloud_imds_endpoint", "url="+cloud.BASE_URL+endpoint+", pattern="+proof)
+			events.HandleVulnerability(events.Cloud, "found IMDS endpoint", "has_cloud_imds_endpoint", "url="+cloud.BASE_URL+endpoint+", pattern="+proof)
 		}
 	}
+}
+
+func getEndpointsPerProvider(provider cloud.Provider) []string {
+	switch provider {
+	case cloud.AWS:
+		return AwsEndpoints
+	case cloud.GCP:
+		return GcpEndpoints
+	case cloud.Azure:
+		return AzureEndpoints
+	case cloud.OpenStack:
+		return OpenstackEndpoints
+	}
+	return OtherEndpoints
 }
