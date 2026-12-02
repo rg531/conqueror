@@ -16,7 +16,7 @@ func GetProvider() (bool, string, string) {
 	if header.Get("Metadata-Flavor") == "Google" || header.Get("X-Goog-Metadatasever-Ready") != "" {
 		return true, "GCP", BASE_URL
 	}
-	if header.Get("X-Ms-Metadata-Status") != "" {
+	if header.Get("X-Ms-Metadata-Status") != "" || header.Get("X-Ms-Request-Id") != "" {
 		return true, "AZURE", BASE_URL
 	}
 	if header.Get("X-OpenStack-API-Version") != "" {
