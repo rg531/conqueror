@@ -13,10 +13,13 @@ import (
 )
 
 var (
-	rxNonHTML = regexp.MustCompile(`(?is)^\s*<!doctype|^\s*<html`)
-	rxToken   = regexp.MustCompile(`"(access_token|SecretAccessKey)"`)
-	rxSSHKey  = regexp.MustCompile(`^(ssh-(rsa|ed25519|dss)|ecdsa-sha2-)`)
-	rxBase64  = regexp.MustCompile(`^[A-Za-z0-9+/=\r\n]+$`)
+	rxNonHTML         = regexp.MustCompile(`(?is)^\s*<!doctype|^\s*<html`)
+	rxToken           = regexp.MustCompile(`"(access_token|SecretAccessKey)"`)
+	rxSSHKey          = regexp.MustCompile(`^(ssh-(rsa|ed25519|dss)|ecdsa-sha2-)`)
+	rxBase64          = regexp.MustCompile(`^[A-Za-z0-9+/=\r\n]+$`)
+	rxHighValueScript = regexp.MustCompile(`(?m)^(#!\/|#cloud-config|<powershell>|KUBE_BEARER_TOKEN=|CA_CERT=)`)
+	rxSingleValue     = regexp.MustCompile(`^[a-zA-Z0-9+=,.@_-]{3,128}$`)
+	rxListing         = regexp.MustCompile(`(?m)^([a-z0-9-]+/?\r?\n){2,}`)
 )
 
 var AwsEndpoints = []string{
@@ -93,12 +96,18 @@ func CheckIMDSEndpoints(provider cloud.Provider) {
 			switch {
 			case rxToken.MatchString(body):
 				proof = "credentials/token"
-			case rxSSHKey.MatchString(body):
-				proof = "ssh-key"
+			case rxHighValueScript.MatchString(body):
+				proof = "high_value_scripts"
 			case strings.HasPrefix(body, "{") && json.Valid([]byte(body)):
 				proof = "json"
 			case len(body) > 20 && rxBase64.MatchString(body):
 				proof = "base64"
+			case rxSSHKey.MatchString(body):
+				proof = "ssh_key"
+			case rxSingleValue.MatchString(body):
+				proof = "single_value"
+			case rxListing.MatchString(body):
+				proof = "listing"
 			default:
 				proof = "plaintext"
 			}
