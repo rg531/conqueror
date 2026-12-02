@@ -59,6 +59,7 @@ func main() {
 	events.HandleInfo("----- [ Cloud Checks ] -----", "")
 	isRunningInCloud := cloud.IsRunningInCloud()
 	if isRunningInCloud {
+		cloud.CheckEnv()
 		cloud.CheckIMDSEndpoints()
 	}
 

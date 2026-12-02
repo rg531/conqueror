@@ -76,19 +76,11 @@ func GetCmdline() {
 func GetEnv() {
 	env := linux.GetEnv()
 	if len(env) == 0 {
-		events.HandleError("no environment variables found", nil)
+		events.HandleInfo("no environment variables found", "")
+		return
 	}
-	// detect sensitive info:
 	var secretPattern = regexp.MustCompile(`(?i)(pass(word|wd)?|secret|token|api[-_]?key|credential|private|auth|bearer|cert|dsn|connection[-_]?string)`)
-	for _, env := range env {
-		// split on first "=":
-		pair := strings.SplitN(env, "=", 2)
-		if len(pair) < 2 {
-			continue // ignore garbage
-		}
-		key := pair[0]
-		//value := pair[1]
-
+	for _, key := range env {
 		if secretPattern.MatchString(key) {
 			maskedValue := "**************"
 			events.HandleVulnerability(events.OS, "found possible secret in environment variable", "has_secret_in_env", key+":"+maskedValue)

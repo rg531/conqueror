@@ -6,6 +6,8 @@ package cloud
 import (
 	"conqueror/internal/domain/events"
 	"conqueror/internal/infrastructure/cloud"
+	"conqueror/internal/infrastructure/linux"
+	"regexp"
 )
 
 var IMDSEndpoints = []string{
@@ -46,6 +48,32 @@ func IsRunningInCloud() bool {
 		events.HandleInfo("no cloud provider found", "could not reach "+url)
 	}
 	return inCloud
+}
+
+func CheckEnv() {
+	env := linux.GetEnv()
+	if len(env) == 0 {
+		events.HandleInfo("no environment variables found", "")
+		return
+	}
+	var secretPattern = regexp.MustCompile(`(?i)(` +
+		// general
+		`pass(word|wd)?|secret|token|api[-_]?key|cred(ential|s)?|private|auth|bearer|cert|dsn|connection[-_]?string|signing[-_]?key|encryption[-_]?key|bucket|` +
+		// AWS
+		`aws[-_]?(access[-_]?key([-_]?id)?|role[-_]?arn|kms[-_]?key|account[-_]?id)|` +
+		// GCP / Google Cloud
+		`(google|gcp)[-_]?(application[-_]?cred(ential|s)?|service[-_]?account|api[-_]?key|project([-_]?id)?)|` +
+		// Azure
+		`azure[-_]?(client[-_]?id|tenant[-_]?id|subscription[-_]?id|storage[-_]?key|container)|` +
+		// others
+		`(vault|consul|nomad|tf|cloudflare|cf|digitalocean|do|stripe|github|gh|gitlab)[-_]?(token|key|secret|id|addr)` +
+		`)`)
+	for _, key := range env {
+		if secretPattern.MatchString(key) {
+			maskedValue := "**************"
+			events.HandleVulnerability(events.OS, "found possible cloud-provider secret in environment variable", "has_cloud_secret_in_env", key+":"+maskedValue)
+		}
+	}
 }
 
 func CheckIMDSEndpoints() {
