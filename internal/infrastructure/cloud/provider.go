@@ -20,7 +20,7 @@ const (
 	Other     Provider = "Other"
 )
 
-const BASE_URL = "http://192.168.8.143:8000" // 169.254.169.254"
+const BASE_URL = "http://169.254.169.254"
 
 func GetProvider() (bool, Provider, string) {
 	status, header, _, _ := httpGet(BASE_URL)
