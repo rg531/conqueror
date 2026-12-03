@@ -26,7 +26,7 @@ const BASE_URL = "http://169.254.169.254"
 const AWS_ECS_BASE_URL = "http://169.254.170.2"
 
 func GetProvider() (bool, Provider, string) {
-	status, header, _, _ := httpGet(BASE_URL)
+	status, header, _, _ := httpGet(BASE_URL, 300) // use a low timeout cause we do this on every scan.
 
 	if header.Get("Metadata-Flavor") == "Google" || header.Get("X-Goog-Metadataserver-Ready") != "" {
 		return true, GCP, BASE_URL
@@ -51,16 +51,16 @@ func GetProvider() (bool, Provider, string) {
 }
 
 func GetResource(base_url string, path string) (bool, string) {
-	status, _, body, err := httpGet(base_url + path)
+	status, _, body, err := httpGet(base_url+path, 800) // use a higher timeout here for URL enumeration.
 	if err == nil && status == http.StatusOK {
 		return true, strings.TrimSpace(body)
 	}
 	return false, ""
 }
 
-func httpGet(url string) (int, http.Header, string, error) {
+func httpGet(url string, timeout int) (int, http.Header, string, error) {
 	client := http.Client{
-		Timeout: 800 * time.Millisecond,
+		Timeout: time.Duration(timeout) * time.Millisecond,
 		// don't follow redirects because all tested resources should be available directly, and proxy redirects would only spoil the scanner.
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse

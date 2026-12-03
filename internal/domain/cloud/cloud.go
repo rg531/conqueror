@@ -90,7 +90,7 @@ func CheckEnv() {
 	for _, key := range env {
 		if secretPattern.MatchString(key) {
 			maskedValue := "**************"
-			events.HandleVulnerability(events.OS, "found possible cloud-provider secret in environment variable", "has_cloud_secret_in_env", key+":"+maskedValue)
+			events.HandleVulnerability(events.Cloud, "found possible cloud-provider secret in environment variable", "has_cloud_secret_in_env", key+":"+maskedValue)
 		}
 	}
 }
