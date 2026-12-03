@@ -9,6 +9,7 @@ import (
 	"conqueror/internal/domain/events"
 	"conqueror/internal/domain/kubernetes"
 	"conqueror/internal/domain/local"
+	cloud_provider "conqueror/internal/infrastructure/cloud"
 	_ "conqueror/internal/logger"
 	"time"
 )
@@ -61,6 +62,9 @@ func main() {
 	if isRunningInCloud {
 		cloud.CheckEnv()
 		cloud.CheckIMDSEndpoints(provider)
+		if provider == cloud_provider.AWS {
+			cloud.CheckECSEndpoints()
+		}
 	}
 
 	events.HandleMetaInfo("starttime", startTime)

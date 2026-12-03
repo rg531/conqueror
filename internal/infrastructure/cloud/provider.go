@@ -6,6 +6,7 @@ package cloud
 import (
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
@@ -22,10 +23,12 @@ const (
 
 const BASE_URL = "http://169.254.169.254"
 
+const AWS_ECS_BASE_URL = "http://169.254.170.2"
+
 func GetProvider() (bool, Provider, string) {
 	status, header, _, _ := httpGet(BASE_URL)
 
-	if header.Get("Metadata-Flavor") == "Google" || header.Get("X-Goog-Metadatasever-Ready") != "" {
+	if header.Get("Metadata-Flavor") == "Google" || header.Get("X-Goog-Metadataserver-Ready") != "" {
 		return true, GCP, BASE_URL
 	}
 	if header.Get("X-Ms-Metadata-Status") != "" || header.Get("X-Ms-Request-Id") != "" {
@@ -47,8 +50,8 @@ func GetProvider() (bool, Provider, string) {
 	return false, "", BASE_URL
 }
 
-func Is200Endpoint(path string) (bool, string) {
-	status, _, body, err := httpGet(BASE_URL + path)
+func GetResource(base_url string, path string) (bool, string) {
+	status, _, body, err := httpGet(base_url + path)
 	if err == nil && status == http.StatusOK {
 		return true, strings.TrimSpace(body)
 	}
@@ -58,6 +61,10 @@ func Is200Endpoint(path string) (bool, string) {
 func httpGet(url string) (int, http.Header, string, error) {
 	client := http.Client{
 		Timeout: 800 * time.Millisecond,
+		// don't follow redirects because all tested resources should be available directly, and proxy redirects would only spoil the scanner.
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
 	}
 	req, _ := http.NewRequest("GET", url, nil)
 	req.Header.Set("Metadata-Flavor", "Google") // GCP requirement
@@ -73,4 +80,13 @@ func httpGet(url string) (int, http.Header, string, error) {
 		return resp.StatusCode, resp.Header, "", err
 	}
 	return resp.StatusCode, resp.Header, string(bodyBytes), nil
+}
+
+func GetEnv(name string) (bool, string) {
+	cred_uri := os.Getenv(name)
+	if cred_uri != "" {
+		return true, cred_uri
+	} else {
+		return false, ""
+	}
 }

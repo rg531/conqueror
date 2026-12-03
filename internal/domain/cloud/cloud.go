@@ -22,31 +22,39 @@ var (
 	rxListing         = regexp.MustCompile(`(?m)^([a-z0-9-]+/?\r?\n){2,}`)
 )
 
-var AwsEndpoints = []string{
+var endpointsAWS = []string{
 	"/latest/meta-data/",
 	"/latest/meta-data/iam/security-credentials/",
 	"/latest/user-data",
 	"/latest/meta-data/public-keys/0/openssh-key",
 	"/latest/meta-data/identity-credentials/ec2/security-credentials/ec2-instance",
 }
-var GcpEndpoints = []string{
+var endpointsGCP = []string{
 	"/computeMetadata/v1/instance/service-accounts/",
 	"/computeMetadata/v1/instance/service-accounts/default/token",
 	"/computeMetadata/v1/instance/service-accounts/default/scopes",
 	"/computeMetadata/v1/instance/attributes/kube-env",
 	"/computeMetadata/v1/instance/attributes/user-data",
 }
-var AzureEndpoints = []string{
+var endpointsAzure = []string{
 	"/metadata/instance?api-version=2021-02-01",
 	"/metadata/instance/compute/userData?api-version=2021-02-01&format=text",
 	"/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://azure.com",
 }
-var OpenstackEndpoints = []string{
+var endpointsOpenstack = []string{
 	"/openstack/latest/meta_data.json",
 	"/openstack/latest/user_data",
 }
-var OtherEndpoints = []string{
+var endpointsOther = []string{
 	"/metadata/v1.json", // DigitalOcean
+}
+
+var patternAwsEcsCredentials = []string{
+	"AccessKeyId",
+	"SecretAccessKey",
+	"access_token",
+	"BEGIN OPENSSH PRIVATE KEY",
+	"BEGIN RSA PRIVATE KEY",
 }
 
 func IsRunningInCloud() (bool, cloud.Provider) {
@@ -89,24 +97,24 @@ func CheckEnv() {
 
 func CheckIMDSEndpoints(provider cloud.Provider) {
 	for _, endpoint := range getEndpointsPerProvider(provider) {
-		isReachable, body := cloud.Is200Endpoint(endpoint)
+		isReachable, content := cloud.GetResource(cloud.BASE_URL, endpoint)
 
-		if isReachable && len(body) > 0 && !rxNonHTML.MatchString(body) {
+		if isReachable && len(content) > 0 && !rxNonHTML.MatchString(content) {
 			proof := ""
 			switch {
-			case rxToken.MatchString(body):
+			case rxToken.MatchString(content):
 				proof = "credentials/token"
-			case rxHighValueScript.MatchString(body):
+			case rxHighValueScript.MatchString(content):
 				proof = "high_value_scripts"
-			case strings.HasPrefix(body, "{") && json.Valid([]byte(body)):
+			case strings.HasPrefix(content, "{") && json.Valid([]byte(content)):
 				proof = "json"
-			case len(body) > 20 && rxBase64.MatchString(body):
+			case len(content) > 20 && rxBase64.MatchString(content):
 				proof = "base64"
-			case rxSSHKey.MatchString(body):
+			case rxSSHKey.MatchString(content):
 				proof = "ssh_key"
-			case rxSingleValue.MatchString(body):
+			case rxSingleValue.MatchString(content):
 				proof = "single_value"
-			case rxListing.MatchString(body):
+			case rxListing.MatchString(content):
 				proof = "listing"
 			default:
 				proof = "plaintext"
@@ -119,13 +127,32 @@ func CheckIMDSEndpoints(provider cloud.Provider) {
 func getEndpointsPerProvider(provider cloud.Provider) []string {
 	switch provider {
 	case cloud.AWS:
-		return AwsEndpoints
+		return endpointsAWS
 	case cloud.GCP:
-		return GcpEndpoints
+		return endpointsGCP
 	case cloud.Azure:
-		return AzureEndpoints
+		return endpointsAzure
 	case cloud.OpenStack:
-		return OpenstackEndpoints
+		return endpointsOpenstack
 	}
-	return OtherEndpoints
+	return endpointsOther
+}
+
+// AWS only
+func CheckECSEndpoints() {
+	has_ecs_cred_uri, uri := cloud.GetEnv("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI")
+	if !has_ecs_cred_uri {
+		events.HandleInfo("did not find AWS_CONTAINER_CREDENTIALS_RELATIVE_URI in environment variables", "")
+		return
+	}
+	isReachable, content := cloud.GetResource(cloud.AWS_ECS_BASE_URL, uri)
+	if isReachable {
+		for _, pattern := range patternAwsEcsCredentials {
+			if strings.Contains(content, pattern) {
+				url := cloud.AWS_ECS_BASE_URL + uri
+				events.HandleVulnerability(events.Cloud, "found AWS ECS credential endpoint", "has_aws_ecs_credential_endpoint", "url="+url+", pattern="+pattern)
+				break // if we found one pattern, it is proven that the endpoint exists, so we can skip the rest.
+			}
+		}
+	}
 }
