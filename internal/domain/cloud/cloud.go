@@ -61,7 +61,7 @@ func IsRunningInCloud() (bool, cloud.Provider) {
 	inCloud, provider, url := cloud.GetProvider()
 	if inCloud {
 		events.HandleMetaInfo("environment", "cloud")
-		events.HandleMetaInfo("cloud_provider", string(provider))
+		events.HandleMetaInfo("provider", string(provider))
 		events.HandleVulnerability(events.Cloud, "cloud provider found", "cloud_provider_found", string(provider)+" at "+url)
 	} else {
 		events.HandleInfo("no cloud provider found", "could not reach "+url)
