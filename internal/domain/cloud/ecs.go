@@ -29,6 +29,7 @@ func CheckECSEndpoints() {
 		return
 	}
 	isReachable, url, content := cloud.GetResourceECS(path) // returns bool, full URL, HTTP body as string
+	url = maskECSCredentialURL(url)
 	if isReachable {
 		for _, pattern := range patternAwsEcsCredentials {
 			if strings.Contains(content, pattern) {
@@ -37,4 +38,13 @@ func CheckECSEndpoints() {
 			}
 		}
 	}
+	events.HandleInfo("did not reach ECS endpoint on "+url, "")
+}
+
+func maskECSCredentialURL(rawURL string) string {
+	const prefix = "/credentials/"
+	if idx := strings.Index(rawURL, prefix); idx != -1 {
+		return rawURL[:idx+len(prefix)] + "[UUID]"
+	}
+	return rawURL
 }

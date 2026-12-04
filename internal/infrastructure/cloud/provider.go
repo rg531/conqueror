@@ -49,13 +49,13 @@ func EnumerateProviderIMDS() (hasIMDS bool, cloudProvider Provider, baseUrl stri
 }
 
 func GetResourceIMDS(path string) (hasResource bool, url string, httpBody string) {
-	return getResource(BASE_URL_IMDS, path)
+	return getResource(BASE_URL_IMDS, path, 800)
 }
 func GetResourceECS(path string) (hasResource bool, url string, httpBody string) {
-	return getResource(BASE_URL_ECS, path)
+	return getResource(BASE_URL_ECS, path, 300)
 }
-func getResource(base_url string, path string) (hasResource bool, url string, httpBody string) {
-	status, _, body, err := httpGet(base_url+path, 800) // use a higher timeout here for URL enumeration.
+func getResource(base_url string, path string, timeout int) (hasResource bool, url string, httpBody string) {
+	status, _, body, err := httpGet(base_url+path, timeout) // use a higher timeout here for URL enumeration.
 	if err == nil && status == http.StatusOK {
 		return true, base_url + path, strings.TrimSpace(body)
 	}
