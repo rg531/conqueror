@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func GetEnv() []string {
+func GetAllEnvNames() []string {
 	redacted_env := []string{}
 	env := os.Environ()
 	for _, env := range env {
@@ -21,4 +21,13 @@ func GetEnv() []string {
 		redacted_env = append(redacted_env, key) // collect only the keys as we won't show sensitive values anywhere.
 	}
 	return redacted_env
+}
+
+func GetEnvValueByName(name string) string {
+	v := os.Getenv(name)
+	if v != "" {
+		return v
+	} else {
+		return ""
+	}
 }

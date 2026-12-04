@@ -9,7 +9,6 @@ import (
 	"conqueror/internal/domain/events"
 	"conqueror/internal/domain/kubernetes"
 	"conqueror/internal/domain/local"
-	cloud_provider "conqueror/internal/infrastructure/cloud"
 	_ "conqueror/internal/logger"
 	"time"
 )
@@ -19,7 +18,7 @@ func main() {
 	mode := GetMode()
 	events.SetMode(mode)
 
-	events.HandleInfo("----- CONQUEROR v1.3.0 -----", "")
+	events.HandleInfo("----- CONQUEROR v1.4.0 -----", "")
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ OS Checks ] -----", "")
 	local.GetSystemIdentity()
@@ -58,13 +57,12 @@ func main() {
 
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ Cloud Checks ] -----", "")
-	isRunningInCloud, provider := cloud.IsRunningInCloud()
-	if isRunningInCloud {
-		cloud.CheckEnv()
+	cloud.CheckEnv() // check ENV before we make any outgoing traffic.
+	hasIMDS, provider := cloud.EnumerateProviderIMDS()
+	if hasIMDS {
 		cloud.CheckIMDSEndpoints(provider)
-		if provider == cloud_provider.AWS {
-			cloud.CheckECSEndpoints()
-		}
+	} else {
+		cloud.CheckECSEndpoints() // not running on an IMDS instance (no Azure/AKS, AWS/EKS, GCP or Openstack) -- check for AWS ECS.
 	}
 
 	events.HandleMetaInfo("starttime", startTime)

@@ -6,7 +6,6 @@ package cloud
 import (
 	"io"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 )
@@ -18,44 +17,49 @@ const (
 	GCP       Provider = "GCP"
 	Azure     Provider = "Azure"
 	OpenStack Provider = "OpenStack"
-	Other     Provider = "Other"
+	Other     Provider = "unknown"
 )
 
-const BASE_URL = "http://169.254.169.254"
+const BASE_URL_IMDS = "http://169.254.169.254"
+const BASE_URL_ECS = "http://169.254.170.2" // Amazon ECS (Elastic Container Service)
 
-const AWS_ECS_BASE_URL = "http://169.254.170.2"
-
-func GetProvider() (bool, Provider, string) {
-	status, header, _, _ := httpGet(BASE_URL, 300) // use a low timeout cause we do this on every scan.
+func EnumerateProviderIMDS() (hasIMDS bool, cloudProvider Provider, baseUrl string) {
+	status, header, _, _ := httpGet(BASE_URL_IMDS, 300) // use a low timeout so the scan is not slowed down if IP is not reachable.
 
 	if header.Get("Metadata-Flavor") == "Google" || header.Get("X-Goog-Metadataserver-Ready") != "" {
-		return true, GCP, BASE_URL
+		return true, GCP, BASE_URL_IMDS
 	}
 	if header.Get("X-Ms-Metadata-Status") != "" || header.Get("X-Ms-Request-Id") != "" {
-		return true, Azure, BASE_URL
+		return true, Azure, BASE_URL_IMDS
 	}
 	if header.Get("X-OpenStack-API-Version") != "" {
-		return true, OpenStack, BASE_URL
+		return true, OpenStack, BASE_URL_IMDS
 	}
 	if header.Get("Server") == "EC2ws" {
-		return true, AWS, BASE_URL
+		return true, AWS, BASE_URL_IMDS
 	}
 	if status == http.StatusOK {
-		return true, Other, BASE_URL
+		return true, Other, BASE_URL_IMDS
 	}
 
 	// no error check needed,
 	// if we did not get those headers and status is not 200/OK,
 	// we exclude the possibility of running in a cloud env.
-	return false, "", BASE_URL
+	return false, "", BASE_URL_IMDS
 }
 
-func GetResource(base_url string, path string) (bool, string) {
+func GetResourceIMDS(path string) (hasResource bool, url string, httpBody string) {
+	return getResource(BASE_URL_IMDS, path)
+}
+func GetResourceECS(path string) (hasResource bool, url string, httpBody string) {
+	return getResource(BASE_URL_ECS, path)
+}
+func getResource(base_url string, path string) (hasResource bool, url string, httpBody string) {
 	status, _, body, err := httpGet(base_url+path, 800) // use a higher timeout here for URL enumeration.
 	if err == nil && status == http.StatusOK {
-		return true, strings.TrimSpace(body)
+		return true, base_url + path, strings.TrimSpace(body)
 	}
-	return false, ""
+	return false, base_url + path, ""
 }
 
 func httpGet(url string, timeout int) (int, http.Header, string, error) {
@@ -80,13 +84,4 @@ func httpGet(url string, timeout int) (int, http.Header, string, error) {
 		return resp.StatusCode, resp.Header, "", err
 	}
 	return resp.StatusCode, resp.Header, string(bodyBytes), nil
-}
-
-func GetEnv(name string) (bool, string) {
-	cred_uri := os.Getenv(name)
-	if cred_uri != "" {
-		return true, cred_uri
-	} else {
-		return false, ""
-	}
 }

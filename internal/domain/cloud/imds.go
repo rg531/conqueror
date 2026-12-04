@@ -12,6 +12,10 @@ import (
 	"strings"
 )
 
+//
+// encapsulates IMDS-based cloud providers -- like AWS (EC2/EKS), Azure (VM/AKS), GCP, or OpenStack.
+//
+
 var (
 	rxNonHTML         = regexp.MustCompile(`(?is)^\s*<!doctype|^\s*<html`)
 	rxToken           = regexp.MustCompile(`"(access_token|SecretAccessKey)"`)
@@ -49,28 +53,20 @@ var endpointsOther = []string{
 	"/metadata/v1.json", // DigitalOcean
 }
 
-var patternAwsEcsCredentials = []string{
-	"AccessKeyId",
-	"SecretAccessKey",
-	"access_token",
-	"BEGIN OPENSSH PRIVATE KEY",
-	"BEGIN RSA PRIVATE KEY",
-}
-
-func IsRunningInCloud() (bool, cloud.Provider) {
-	inCloud, provider, url := cloud.GetProvider()
+func EnumerateProviderIMDS() (bool, cloud.Provider) {
+	inCloud, provider, url := cloud.EnumerateProviderIMDS()
 	if inCloud {
 		events.HandleMetaInfo("environment", "cloud")
 		events.HandleMetaInfo("provider", string(provider))
-		events.HandleVulnerability(events.Cloud, "cloud provider found", "cloud_provider_found", string(provider)+" at "+url)
+		events.HandleVulnerability(events.Cloud, "cloud provider found by IMDS", "cloud_provider_found", string(provider)+" at "+url)
 	} else {
-		events.HandleInfo("no cloud provider found", "could not reach "+url)
+		events.HandleInfo("no cloud provider found by IMDS", "could not reach "+url)
 	}
 	return inCloud, provider
 }
 
 func CheckEnv() {
-	env := linux.GetEnv()
+	env := linux.GetAllEnvNames()
 	if len(env) == 0 {
 		events.HandleInfo("no environment variables found", "")
 		return
@@ -97,7 +93,7 @@ func CheckEnv() {
 
 func CheckIMDSEndpoints(provider cloud.Provider) {
 	for _, endpoint := range getEndpointsPerProvider(provider) {
-		isReachable, content := cloud.GetResource(cloud.BASE_URL, endpoint)
+		isReachable, url, content := cloud.GetResourceIMDS(endpoint)
 
 		if isReachable && len(content) > 0 && !rxNonHTML.MatchString(content) {
 			proof := ""
@@ -119,7 +115,7 @@ func CheckIMDSEndpoints(provider cloud.Provider) {
 			default:
 				proof = "plaintext"
 			}
-			events.HandleVulnerability(events.Cloud, "found IMDS endpoint", "has_cloud_imds_endpoint", "url="+cloud.BASE_URL+endpoint+", pattern="+proof)
+			events.HandleVulnerability(events.Cloud, "found IMDS endpoint", "has_cloud_imds_endpoint", "url="+url+", pattern="+proof)
 		}
 	}
 }
@@ -136,23 +132,4 @@ func getEndpointsPerProvider(provider cloud.Provider) []string {
 		return endpointsOpenstack
 	}
 	return endpointsOther
-}
-
-// AWS only
-func CheckECSEndpoints() {
-	has_ecs_cred_uri, uri := cloud.GetEnv("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI")
-	if !has_ecs_cred_uri {
-		events.HandleInfo("did not find AWS_CONTAINER_CREDENTIALS_RELATIVE_URI in environment variables", "")
-		return
-	}
-	isReachable, content := cloud.GetResource(cloud.AWS_ECS_BASE_URL, uri)
-	if isReachable {
-		for _, pattern := range patternAwsEcsCredentials {
-			if strings.Contains(content, pattern) {
-				url := cloud.AWS_ECS_BASE_URL + uri
-				events.HandleVulnerability(events.Cloud, "found AWS ECS credential endpoint", "has_aws_ecs_credential_endpoint", "url="+url+", pattern="+pattern)
-				break // if we found one pattern, it is proven that the endpoint exists, so we can skip the rest.
-			}
-		}
-	}
 }

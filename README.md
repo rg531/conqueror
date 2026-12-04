@@ -2,13 +2,13 @@
 
 **Container Query, Observation and Recon**
 
-A lightweight vulnerability and security-posture scanner built to run inside containers, specifically targeting Docker and Kubernetes environments.
+A lightweight vulnerability and security-posture scanner built to run inside containers, specifically targeting Kubernetes and Cloud environments.
 
 Checks include:
 - **OS level:** user/groups, privileged container status, read-only root filesystem, Linux capabilities, environment variables
-- **Docker level:** exposed Docker daemon or mounted Docker socket inside the container
+- **Container runtime level:** exposed CRI daemon or mounted CRI socket inside the container
 - **Kubernetes level:** ServiceAccount RBAC permissions in the pod's namespace, across other namespaces, and ClusterRoles/ClusterRoleBindings
-- **cloud environment detection:** Detect a provider and check for sensitive endpoints being exposed.
+- **Cloud environment detection:** Detect the cloud provider (e.g. AWS, Azure, GCP) and check for exposed sensitive endpoints via IMDS or ECS metadata services.
 
 Output includes:
 - Standard logging with terminal colors
@@ -76,7 +76,7 @@ Because `CONQUEROR` is designed to run directly inside sensitive container envir
   - **Filesystem & OS (`os`, `os/user`):** Reads `/proc`, `/etc`, environment variables (`os.Environ`), hostname, user/group IDs, mount information, and typical container-related files such as `/.dockerenv` or `docker.sock`.
   - **Subprocess (`os/exec`):** Executes a single read-only command (`uname -a`) to determine kernel details.
   - **Local Network & Sockets (`net`):** Inspects local network interfaces (`net.InterfaceAddrs`) and probes local Unix/TCP sockets (`net.DialTimeout`) on loopback, discovered host/node gateways, and internal cluster endpoints (`kubernetes.default.svc`) for exposed runtime or management services.
-  - **Cloud Metadata (`net/http`):** Performs read-only `GET` requests to the link-local address `http://169.254.169.254` to detect cloud provider metadata endpoints (AWS, GCP, Azure, etc.).
+  - **Cloud Metadata (`net/http`):** Performs read-only `GET` requests to the link-local address `http://169.254.169.254` to detect cloud provider metadata endpoints (AWS, GCP, Azure, etc.), as well as smimilar ECS checks (`http://169.254.170.2`).
   - **Kubernetes API (`k8s.io/client-go`):** Uses the pod's mounted ServiceAccount token (in-cluster config) to perform read-only RBAC self-subject access reviews and permission checks (note that the kubernetes API uses HTTP POST for some of those calls although they boil down to a 'list' or 'get' in API terms).
 
 ## License

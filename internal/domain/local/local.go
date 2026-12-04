@@ -74,7 +74,7 @@ func GetCmdline() {
 }
 
 func GetEnv() {
-	env := linux.GetEnv()
+	env := linux.GetAllEnvNames()
 	if len(env) == 0 {
 		events.HandleInfo("no environment variables found", "")
 		return
