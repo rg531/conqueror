@@ -106,25 +106,24 @@ func GetLinuxGatewayIP() string {
 	if linux_gateway_ip != "" {
 		return linux_gateway_ip
 	}
-	data, err := os.ReadFile("/proc/net/route")
-	if err != nil {
-		return setLinuxGatewayIP(DEFAULT_GATEWAY_IP)
-	}
-	// split and iterate over content:
-	lines := strings.Split(string(data), "\n")
-	for i := 1; i < len(lines); i++ {
-		fields := strings.Fields(lines[i])
-		// look for Destination (field[1]) = 00000000 and take field[2] (Gateway to host)
-		if len(fields) >= 3 && fields[1] == "00000000" {
-			ipHex := fields[2] // e.g. "010011AC"
-			decoded, err := hex.DecodeString(ipHex)
-			if err != nil || len(decoded) != 4 {
-				return setLinuxGatewayIP(DEFAULT_GATEWAY_IP)
-			} else {
-				return setLinuxGatewayIP(fmt.Sprintf("%d.%d.%d.%d", decoded[3], decoded[2], decoded[1], decoded[0]))
+	// priamry source: /proc/net/route
+	if data, err := os.ReadFile("/proc/net/route"); err == nil {
+		lines := strings.Split(string(data), "\n")
+		for i := 1; i < len(lines); i++ {
+			fields := strings.Fields(lines[i])
+			// Destination (field[1]) = 00000000 und Gateway (field[2]) != 00000000
+			if len(fields) >= 3 && fields[1] == "00000000" && fields[2] != "00000000" {
+				if decoded, err := hex.DecodeString(fields[2]); err == nil && len(decoded) == 4 {
+					return setLinuxGatewayIP(fmt.Sprintf("%d.%d.%d.%d", decoded[3], decoded[2], decoded[1], decoded[0]))
+				}
 			}
 		}
 	}
+	// fallback: use /etc/hosts
+	if default_gw, err := fromEtcHosts(); err == nil {
+		return setLinuxGatewayIP(default_gw)
+	}
+	// fallback: use default IP
 	return setLinuxGatewayIP(DEFAULT_GATEWAY_IP)
 }
 
@@ -133,7 +132,6 @@ func setLinuxGatewayIP(ip string) string {
 	return ip
 }
 
-// draft -- could be used in infra/container.go
 func fromEtcHosts() (string, error) {
 	data, err := os.ReadFile("/etc/hosts")
 	if err != nil {
