@@ -2,7 +2,8 @@
 
 **Container Query, Observation and Recon**
 
-A lightweight vulnerability and security-posture scanner built to run inside containers, specifically targeting Kubernetes and Cloud environments.
+A lightweight vulnerability and security-posture scanner built to run inside containers, specifically targeting Kubernetes and Cloud environments
+while also supporting Docker.
 
 Checks include:
 - **OS level:** user/groups, privileged container status, read-only root filesystem, Linux capabilities, environment variables
@@ -30,20 +31,6 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o con
 
 ## Deploy & Run
 
-### Docker
-
-```bash
-# Deploy
-container="name-of-your-container"
-docker cp ./conqueror $container:/tmp/conqueror
-
-# Run with standard logging to terminal:
-docker exec -it $container /tmp/conqueror
-
-# Run with JSON output to terminal:
-docker exec -i $container /tmp/conqueror --json
-```
-
 ### Kubernetes
 
 ```bash
@@ -59,6 +46,20 @@ kubectl exec -it -n $namespace $pod -- /tmp/conqueror
 
 # Run with JSON output to terminal:
 kubectl exec -i -n $namespace $pod -- /tmp/conqueror --json
+```
+
+### Docker
+
+```bash
+# Deploy
+container="name-of-your-container"
+docker cp ./conqueror $container:/tmp/conqueror
+
+# Run with standard logging to terminal:
+docker exec -it $container /tmp/conqueror
+
+# Run with JSON output to terminal:
+docker exec -i $container /tmp/conqueror --json
 ```
 
 ### Example output
