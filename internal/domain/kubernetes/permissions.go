@@ -60,12 +60,7 @@ func analyzeClusterRoles() {
 					continue
 				}
 				proof := fmt.Sprintf("roleName=%s, %s", clusterRole.Name, rule.Proof())
-				switch rule.severity {
-				case SeverityCritical:
-					events.HandleVulnerability(events.Kubernetes, "high-risk non-standard clusterrole found", "high_risk_k8s_clusterrole", proof)
-				case SeverityModerate:
-					events.HandleVulnerability(events.Kubernetes, "low-risk non-standard clusterrole found", "low_risk_k8s_clusterrole", proof)
-				}
+				events.HandleVulnerability(events.Kubernetes, "non-standard clusterrole found", "non_standard_k8s_clusterrole", proof)
 			}
 		}
 	}
@@ -98,7 +93,7 @@ func reportClusterRoleBinding(err error, binding rbacv1.ClusterRoleBinding, subj
 		// report binding without role details:
 		events.HandleError("found clusterrolebinding but could not load respective clusterrole", err)
 		proof := fmt.Sprintf("binding=%s, subject=%s, roleref=%s, error=[could not get clusterroles by roleref]", binding.Name, formatSubject(subject), binding.RoleRef.Name)
-		events.HandleVulnerability(events.Kubernetes, "non-standard clusterrolebinding found", "non_standard_k8s_clusterrolebinding", proof)
+		events.HandleVulnerability(events.Kubernetes, "non-standard clusterrolebinding found", "non_standard_k8s_clusterwide_rbac", proof)
 	} else {
 		// report binding with role details:
 		for _, policyRule := range policyRules {
@@ -107,12 +102,7 @@ func reportClusterRoleBinding(err error, binding rbacv1.ClusterRoleBinding, subj
 				continue
 			}
 			proof := fmt.Sprintf("binding=%s, subject=%s, roleref=%s, %s", binding.Name, formatSubject(subject), binding.RoleRef.Name, rule.Proof())
-			switch rule.severity {
-			case SeverityCritical:
-				events.HandleVulnerability(events.Kubernetes, "high-risk non-standard clusterrolebinding found", "high_risk_k8s_clusterrolebinding", proof)
-			case SeverityModerate:
-				events.HandleVulnerability(events.Kubernetes, "low-risk non-standard clusterrolebinding found", "low_risk_k8s_clusterrolebinding", proof)
-			}
+			events.HandleVulnerability(events.Kubernetes, "non-standard clusterrolebinding found", "non_standard_k8s_clusterwide_rbac", proof)
 		}
 	}
 }
@@ -210,15 +200,19 @@ func checkRBAC(namespace string, pod *Pod) {
 
 		// filter results:
 		if rule.severity == SeverityHarmless || // filter out noise.
-			slices.ContainsFunc(pod.ClusterRules, rule.Equal) || // ignore already collected clusterrules for runs after 1st.
-			slices.ContainsFunc(potentialClusterRules, rule.Equal) { // ignore already collected clusterrules for 1st run.
+			slices.ContainsFunc(pod.ClusterRules, rule.Equal) || // ignore already collected clusterrules for runs after first.
+			slices.ContainsFunc(potentialClusterRules, rule.Equal) { // ignore already collected clusterrules for first run.
 			slog.Debug(fmt.Sprintf("rule=%s", rule.ToString()))
 			continue
 		}
 
-		// found an uncollected clusterrule:
 		if isFirstRun {
+			// process clusterwide RBAC -- cause first run is set up to show only clusterroles/bindings:
 			potentialClusterRules = append(potentialClusterRules, rule)
+			events.HandleVulnerability(events.Kubernetes, "non-standard clusterwide RBAC found", "non_standard_k8s_clusterwide_rbac", rule.Proof())
+		} else {
+			// process namespaced RBAC:
+			events.HandleVulnerability(events.Kubernetes, "non-standard RBAC found", "non_standard_k8s_namespaced_rbac", rule.Proof())
 		}
 
 		// data exfiltration:
@@ -232,12 +226,6 @@ func checkRBAC(namespace string, pod *Pod) {
 		// 		-> 2. jetzt wirds wild, fiktive secrets versuchen zu lesen!
 		// ------------------------------------------
 
-		if isFirstRun || rule.severity == SeverityCritical {
-			// during first run we only find potential clusterroles for the pod, so first-run findings are always critical:
-			events.HandleVulnerability(events.Kubernetes, "critical RBAC violations found", "critical_k8s_rbac_violation", rule.Proof())
-		} else if rule.severity == SeverityModerate {
-			events.HandleVulnerability(events.Kubernetes, "moderate RBAC violations found", "moderate_k8s_rbac_violation", rule.Proof())
-		}
 	}
 	// store potential clusterrules during runtime for further function calls, if not done yet:
 	if isFirstRun {

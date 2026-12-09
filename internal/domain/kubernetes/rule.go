@@ -73,24 +73,9 @@ func (r Rule) ToString() string {
 func (r *Rule) setSeverity() {
 	if r.isHarmless() {
 		r.severity = SeverityHarmless
-	} else if r.isCritical() {
-		r.severity = SeverityCritical
 	} else {
-		r.severity = SeverityModerate
+		r.severity = SeverityRelevant
 	}
-}
-
-// true: critical violaation, false: moderate violation
-func (r Rule) isCritical() bool {
-	if slices.Contains(r.Resources, "secrets") || slices.Contains(r.Resources, "*") {
-		return true // all operations on secrets are critical, also list/get.
-	}
-	for _, v := range r.Verbs {
-		if v == "create" || v == "update" || v == "patch" || v == "delete" || v == "deletecollection" || v == "*" {
-			return true // only write-access is critical here.
-		}
-	}
-	return false // list/get access for pod roles or clusterroles.
 }
 
 func (r Rule) isHarmless() bool {

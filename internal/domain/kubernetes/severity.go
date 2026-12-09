@@ -7,8 +7,7 @@ type Severity int
 
 const (
 	SeverityHarmless Severity = iota
-	SeverityModerate
-	SeverityCritical
+	SeverityRelevant
 )
 
 //
@@ -17,10 +16,8 @@ const (
 
 func (s Severity) String() string {
 	switch s {
-	case SeverityCritical:
-		return "CRITICAL"
-	case SeverityModerate:
-		return "MODERATE"
+	case SeverityRelevant:
+		return "RELEVANT"
 	default:
 		return "HARMLESS"
 	}
