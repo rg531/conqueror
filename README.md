@@ -78,7 +78,7 @@ Because `CONQUEROR` is designed to run directly inside sensitive container envir
   - **Subprocess (`os/exec`):** Executes a single read-only command (`uname -a`) to determine kernel details.
   - **Local Network & Sockets (`net`):** Inspects local network interfaces (`net.InterfaceAddrs`) and probes local Unix/TCP sockets (`net.DialTimeout`) on loopback, discovered host/node gateways, and internal cluster endpoints (`kubernetes.default.svc`) for exposed runtime or management services.
   - **Cloud Metadata (`net/http`):** Performs read-only `GET` requests to the link-local address `http://169.254.169.254` to detect cloud provider metadata endpoints (AWS, GCP, Azure, etc.), as well as smimilar ECS checks (`http://169.254.170.2`).
-  - **Kubernetes API (`k8s.io/client-go`):** Uses the pod's mounted ServiceAccount token (in-cluster config) to perform read-only RBAC self-subject access reviews and permission checks (note that the kubernetes API uses HTTP POST for some of those calls although they boil down to a 'list' or 'get' in API terms).
+- **Kubernetes API (`k8s.io/client-go`):** Uses the pod's mounted ServiceAccount token (in-cluster config) to perform non-mutating RBAC self-subject access reviews and permission checks (note that Kubernetes records these calls as HTTP `POST` / RBAC `create` in audit logs, though they do not modify cluster state and work out-of-the-box for any ServiceAccount).
 
 ## License
 
