@@ -51,9 +51,9 @@ func (r Rule) Proof() string {
 		extra_info += ", apiGroups=" + join(r.APIGroups)
 	}
 	if r.isClusterScoped() {
-		return fmt.Sprintf("verb=%s, resource=%s, scope=%s%s", join(r.Verbs), join(r.Resources), r.Scope, extra_info)
+		return fmt.Sprintf("verb=%s, resource=%s, namespace=*%s", join(r.Verbs), join(r.Resources), extra_info)
 	} else {
-		return fmt.Sprintf("verb=%s, resource=%s, scope=namespaced[%s]%s", join(r.Verbs), join(r.Resources), r.Scope, extra_info)
+		return fmt.Sprintf("verb=%s, resource=%s, namespace=%s%s", join(r.Verbs), join(r.Resources), r.Scope, extra_info)
 	}
 }
 
