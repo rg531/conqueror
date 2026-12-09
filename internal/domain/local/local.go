@@ -7,6 +7,7 @@ import (
 	"conqueror/internal/domain/events"
 	"conqueror/internal/infrastructure/linux"
 	_ "conqueror/internal/logger"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -150,4 +151,22 @@ func Capsh() {
 	} else {
 		events.HandleInfo("no dangerous capabilities", caps)
 	}
+}
+
+// seccomp + apparmor:
+func CheckLsm() {
+	mac := linux.GetMAC()
+	seccomp := linux.GetSeccomp()
+
+	isVulnerable := seccomp == 0 || mac == "unconfined" || strings.Contains(mac, "(complain)") ||
+		strings.Contains(mac, ":spc_t:") || strings.HasSuffix(mac, ":spc_t")
+
+	proof := fmt.Sprintf("seccomp=%d, mac=%s", seccomp, mac)
+
+	if isVulnerable {
+		events.HandleVulnerability(events.OS, "misconfigured linux security module", "misconfigured_lsm", proof)
+	} else {
+		events.HandleInfo("checking linux security module", proof)
+	}
+
 }
