@@ -51,7 +51,7 @@ func main() {
 	service := kubernetes.NewService()
 	if service.IsKubernetesEnv() {
 		service.DiscoverNodeServices()
-		if service.HasApiToken() {
+		if service.HasApiToken() && service.LoadApiClient() {
 			service.HasDangerousServiceAccount()
 			service.HasDangerousRBAC()
 		}

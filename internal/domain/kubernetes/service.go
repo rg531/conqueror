@@ -23,11 +23,13 @@ type Service struct {
 }
 
 func NewService() *Service {
-	kubernetes.Init()
-
 	return &Service{
 		pod: &Pod{},
 	}
+}
+
+func (s *Service) LoadApiClient() bool {
+	return kubernetes.Init()
 }
 
 func (s *Service) HasApiToken() bool {

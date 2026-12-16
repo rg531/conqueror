@@ -5,13 +5,14 @@ package kubernetes
 
 import (
 	"os"
+	"path/filepath"
 )
 
 const NAMESPACE_FILE = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
 const TOKEN_FILE = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 
 func HasApiToken() (string, bool) {
-	tokenBytes, err := os.ReadFile(TOKEN_FILE)
+	tokenBytes, err := readFile(TOKEN_FILE)
 	token := string(tokenBytes)
 	if err != nil {
 		return "did not find " + TOKEN_FILE, false
@@ -27,7 +28,7 @@ func HasApiToken() (string, bool) {
 }
 
 func HasNamespace() (string, bool) {
-	namespace, err := os.ReadFile(NAMESPACE_FILE)
+	namespace, err := readFile(NAMESPACE_FILE)
 	if err != nil {
 		return "did not find " + NAMESPACE_FILE, false
 	} else {
@@ -41,4 +42,12 @@ func HasEnv() (string, bool) {
 	} else {
 		return "KUBERNETES_SERVICE_HOST", false
 	}
+}
+
+// read file ephemeral-container safe:
+func readFile(path string) ([]byte, error) {
+	if data, err := os.ReadFile(path); err == nil {
+		return data, nil
+	}
+	return os.ReadFile(filepath.Join("/proc/1/root", path))
 }
