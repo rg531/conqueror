@@ -1,6 +1,10 @@
+// Copyright 2026 Florian Krutzler
+// SPDX-License-Identifier: Apache-2.0
+
 package linux
 
 import (
+	"conqueror/internal/infrastructure/container"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -45,7 +49,8 @@ var suidAllowlist = map[string]struct{}{
 func FindSUIDBins() []string {
 	var results []string
 	visited := make(map[string]struct{})
-	for _, dir := range suidTargetDirs {
+	allowList := getAllowList()
+	for _, dir := range getSUIDDirs() {
 		// resolve symbolic links:
 		realDir, err := filepath.EvalSymlinks(dir)
 		if err != nil {
@@ -61,10 +66,10 @@ func FindSUIDBins() []string {
 				return nil
 			}
 			// check allow-list:
-			if _, allowed := suidAllowlist[path]; allowed {
+			if _, allowed := allowList[path]; allowed {
 				return nil
 			}
-			// check bitmask for SUID bit:
+			// check bitTo for SUID bit:
 			info, err := d.Info()
 			if err != nil || info.Mode()&os.ModeSetuid == 0 {
 				return nil
@@ -73,9 +78,23 @@ func FindSUIDBins() []string {
 			if stat, ok := info.Sys().(*syscall.Stat_t); ok && stat.Uid != 0 {
 				return nil
 			}
-			results = append(results, path)
+			results = append(results, container.FromEphemeralDir(path))
 			return nil
 		})
 	}
 	return results
+}
+
+func getAllowList() map[string]struct{} {
+	if container.IsEphemeralContainer() {
+		return container.ToEphemeralMap(suidAllowlist)
+	}
+	return suidAllowlist
+}
+
+func getSUIDDirs() []string {
+	if container.IsEphemeralContainer() {
+		return container.ToEphemeralDirs(suidTargetDirs)
+	}
+	return suidTargetDirs
 }

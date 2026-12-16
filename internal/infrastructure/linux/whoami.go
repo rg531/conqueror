@@ -4,6 +4,7 @@
 package linux
 
 import (
+	"conqueror/internal/infrastructure/container"
 	_ "conqueror/internal/logger"
 	"net"
 	"os"
@@ -16,9 +17,11 @@ func GetUser() string {
 	// check /proc and lookup in passwd file:
 	if uid, success := effecticeID("Uid:"); success {
 		uidStr := strconv.Itoa(uid)
-		// ephemeral containers
-		if name, found := lookupName("/proc/1/root/etc/passwd", uidStr); found {
-			return name
+		if container.IsEphemeralContainer() {
+			if name, found := lookupName("/proc/1/root/etc/passwd", uidStr); found {
+				return name
+			}
+			return "unknown:" + uidStr
 		}
 		if name, found := lookupName("/etc/passwd", uidStr); found {
 			return name
