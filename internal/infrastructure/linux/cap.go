@@ -24,7 +24,7 @@ var capNames = map[uint64]string{
 var capEffRegex = regexp.MustCompile(`CapEff:\s+([a-fA-F0-9]+)`)
 
 func GetCapabilities() (string, error) {
-	data, err := os.ReadFile("/proc/self/status")
+	data, err := os.ReadFile("/proc/1/status")
 	if err != nil {
 		return "", err
 	}
@@ -38,12 +38,12 @@ func GetCapabilities() (string, error) {
 func IsCapSysAdmin() (bool, string) {
 	caps, err := GetCapabilities()
 	if err != nil {
-		return false, fmt.Sprintf("failed to read capabilities from /proc/self/status: %v", err)
+		return false, fmt.Sprintf("failed to read capabilities from /proc/1/status: %v", err)
 	}
 	if strings.Contains(caps, "CAP_SYS_ADMIN") {
-		return true, "CAP_SYS_ADMIN found in /proc/self/status"
+		return true, "CAP_SYS_ADMIN found in /proc/1/status"
 	}
-	return false, "CAP_SYS_ADMIN not found in /proc/self/status"
+	return false, "CAP_SYS_ADMIN not found in /proc/1/status"
 }
 
 func decode(hexCaps string) string {

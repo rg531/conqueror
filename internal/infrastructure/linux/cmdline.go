@@ -8,7 +8,7 @@ import (
 )
 
 func GetCmdline() (string, error) {
-	data, err := os.ReadFile("/proc/self/cmdline")
+	data, err := os.ReadFile("/proc/1/cmdline")
 	if err != nil {
 		return "", err
 	} else {

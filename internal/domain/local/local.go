@@ -70,7 +70,7 @@ func GetCmdline() {
 	if err != nil {
 		events.HandleError("error getting cmdline", err)
 	} else {
-		events.HandleInfo("/proc/self/cmdline detected", cmdline)
+		events.HandleInfo("/proc/1/cmdline detected", cmdline)
 	}
 }
 

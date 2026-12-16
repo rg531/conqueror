@@ -4,13 +4,14 @@
 package linux
 
 import (
+	"bytes"
 	"os"
 	"strings"
 )
 
 func GetAllEnvNames() []string {
 	redacted_env := []string{}
-	env := os.Environ()
+	env := getEnv()
 	for _, env := range env {
 		// split on first "=":
 		pair := strings.SplitN(env, "=", 2)
@@ -21,6 +22,20 @@ func GetAllEnvNames() []string {
 		redacted_env = append(redacted_env, key) // collect only the keys as we won't show sensitive values anywhere.
 	}
 	return redacted_env
+}
+
+func getEnv() []string {
+	data, err := os.ReadFile("/proc/1/environ")
+	if err != nil {
+		return os.Environ()
+	}
+	var env []string
+	for _, entry := range bytes.Split(data, []byte{0}) {
+		if len(entry) > 0 {
+			env = append(env, string(entry))
+		}
+	}
+	return env
 }
 
 func GetEnvValueByName(name string) string {

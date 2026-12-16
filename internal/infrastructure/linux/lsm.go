@@ -10,7 +10,7 @@ import (
 )
 
 func GetSeccomp() int {
-	data, err := os.ReadFile("/proc/self/status")
+	data, err := os.ReadFile("/proc/1/status")
 	if err != nil {
 		return -1
 	}
@@ -30,8 +30,8 @@ func GetSeccomp() int {
 
 func GetMAC() string {
 	paths := []string{
-		"/proc/self/attr/apparmor/current",
-		"/proc/self/attr/current",
+		"/proc/1/attr/apparmor/current",
+		"/proc/1/attr/current",
 	}
 
 	for _, p := range paths {
