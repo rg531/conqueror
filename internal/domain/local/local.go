@@ -170,3 +170,12 @@ func CheckLsm() {
 	}
 
 }
+
+func CheckSUIDBins() {
+	bins := linux.FindSUIDBins()
+	if len(bins) > 0 {
+		events.HandleVulnerability(events.OS, "SUID binary found", "suid_bin_found", strings.Join(bins, ", "))
+	} else {
+		events.HandleInfo("no SUID binaries found", "")
+	}
+}

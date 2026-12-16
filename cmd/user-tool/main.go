@@ -31,6 +31,7 @@ func main() {
 	local.IsPrivileged()
 	local.GetCmdline()
 	local.GetEnv()
+	local.CheckSUIDBins()
 
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ Container Checks ] -----", "")
