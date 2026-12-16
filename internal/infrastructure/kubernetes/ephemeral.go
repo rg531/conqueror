@@ -1,7 +1,7 @@
 // Copyright 2026 Florian Krutzler
 // SPDX-License-Identifier: Apache-2.0
 
-package container
+package kubernetes
 
 import (
 	"os"

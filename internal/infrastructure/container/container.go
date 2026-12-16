@@ -39,10 +39,6 @@ var CONTAINERD_SOCKET_PATHS = []string{
 
 var linux_gateway_ip string
 
-//func GetLinuxGatewayIP() string {
-//	return linux_gateway_ip
-//}
-
 func IsDockerEnv() (string, bool) {
 	_, err := os.Stat(DOCKER_ENV_PATH)
 	if err != nil {

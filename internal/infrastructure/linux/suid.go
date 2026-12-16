@@ -4,7 +4,7 @@
 package linux
 
 import (
-	"conqueror/internal/infrastructure/container"
+	"conqueror/internal/infrastructure/kubernetes"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -78,7 +78,7 @@ func FindSUIDBins() []string {
 			if stat, ok := info.Sys().(*syscall.Stat_t); ok && stat.Uid != 0 {
 				return nil
 			}
-			results = append(results, container.FromEphemeralDir(path))
+			results = append(results, kubernetes.FromEphemeralDir(path))
 			return nil
 		})
 	}
@@ -86,15 +86,15 @@ func FindSUIDBins() []string {
 }
 
 func getAllowList() map[string]struct{} {
-	if container.IsEphemeralContainer() {
-		return container.ToEphemeralMap(suidAllowlist)
+	if kubernetes.IsEphemeralContainer() {
+		return kubernetes.ToEphemeralMap(suidAllowlist)
 	}
 	return suidAllowlist
 }
 
 func getSUIDDirs() []string {
-	if container.IsEphemeralContainer() {
-		return container.ToEphemeralDirs(suidTargetDirs)
+	if kubernetes.IsEphemeralContainer() {
+		return kubernetes.ToEphemeralDirs(suidTargetDirs)
 	}
 	return suidTargetDirs
 }

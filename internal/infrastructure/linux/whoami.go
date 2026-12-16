@@ -4,7 +4,7 @@
 package linux
 
 import (
-	"conqueror/internal/infrastructure/container"
+	"conqueror/internal/infrastructure/kubernetes"
 	_ "conqueror/internal/logger"
 	"net"
 	"os"
@@ -17,7 +17,7 @@ func GetUser() string {
 	// check /proc and lookup in passwd file:
 	if uid, success := effecticeID("Uid:"); success {
 		uidStr := strconv.Itoa(uid)
-		if container.IsEphemeralContainer() {
+		if kubernetes.IsEphemeralContainer() {
 			if name, found := lookupName("/proc/1/root/etc/passwd", uidStr); found {
 				return name
 			}
