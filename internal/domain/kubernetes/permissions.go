@@ -18,7 +18,7 @@ import (
 )
 
 func checkPodsNamespace(pod *Pod) {
-	events.HandleInfo("checking the pods namespace "+pod.Namespace+":", "")
+	events.HandleInfo("checking namespace of pod ["+pod.Namespace+"]:", "")
 	checkRBAC(pod.Namespace, pod)
 }
 
@@ -30,7 +30,7 @@ func checkClusterRolesForPod(pod *Pod) {
 }
 
 func escalateToClusterLevel(pod *Pod) {
-	events.HandleInfo("trying to escalate to cluster level", "")
+	events.HandleInfo("trying to escalate to cluster level:", "")
 	if pod.HasClusterRuleFor("list", "clusterrolebindings") {
 		events.HandleInfo("checking dangerous clusterrolebindings", "")
 		analyzeClusterRoleBindings(pod)
