@@ -6,13 +6,17 @@ package kubernetes
 import (
 	"conqueror/internal/domain/events"
 	"context"
+	"flag"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"time"
 
+	"github.com/go-logr/logr"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
+	"k8s.io/klog/v2"
 )
 
 var instance *KubernetesClient
@@ -40,6 +44,7 @@ func GetKubernetesClient() (*KubernetesClient, error) {
 			return nil, fmt.Errorf("error creating config for kubernetes-client: %w", err)
 		}
 	}
+	setLogging()       // k8s.io/klog config.
 	config.QPS = 50    // allow 50 requests in parallel.
 	config.Burst = 100 // allow spikes of 100 requests in parallel.
 	clientset, err := kubernetes.NewForConfig(config)
@@ -76,4 +81,20 @@ func ephemeralClusterConfig() (*rest.Config, error) {
 			CAFile: rootCAFile,
 		},
 	}, nil
+}
+
+// basically completely silence klog in console-output.
+func setLogging() {
+	fs := flag.NewFlagSet("klog", flag.ContinueOnError)
+	klog.InitFlags(fs)
+	_ = fs.Set("logtostderr", "false")
+	_ = fs.Set("alsologtostderr", "false")
+	_ = fs.Set("stderrthreshold", "FATAL")
+	_ = fs.Parse([]string{})
+	klog.SetOutput(io.Discard)
+	klog.SetOutputBySeverity("INFO", io.Discard)
+	klog.SetOutputBySeverity("WARNING", io.Discard)
+	klog.SetOutputBySeverity("ERROR", io.Discard)
+	klog.SetOutputBySeverity("FATAL", io.Discard)
+	klog.SetLogger(logr.New(nil))
 }

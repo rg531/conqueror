@@ -5,7 +5,6 @@ package kubernetes
 
 import (
 	"os"
-	"path/filepath"
 )
 
 const NAMESPACE_FILE = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
@@ -46,8 +45,8 @@ func HasEnv() (string, bool) {
 
 // read file ephemeral-container safe:
 func readFile(path string) ([]byte, error) {
-	if data, err := os.ReadFile(path); err == nil {
-		return data, nil
+	if IsEphemeralContainer() {
+		return os.ReadFile(ToEphemeralDir(path))
 	}
-	return os.ReadFile(filepath.Join("/proc/1/root", path))
+	return os.ReadFile(path)
 }
