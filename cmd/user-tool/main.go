@@ -18,7 +18,9 @@ func main() {
 	mode := GetMode()
 	events.SetMode(mode)
 
-	events.HandleInfo("----- CONQUEROR v1.5.1 -----", "")
+	version := "1.5.6"
+	events.HandleMetaInfo("conqueror_version", version)
+	events.HandleInfo("----- CONQUEROR v"+version+" -----", "")
 	events.HandleInfo("", "")
 	events.HandleInfo("----- [ OS Checks ] -----", "")
 	local.GetSystemIdentity()
