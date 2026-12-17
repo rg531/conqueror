@@ -16,6 +16,7 @@ func GetHostIp() {
 	hostIp := container.GetLinuxGatewayIP()
 	if hostIp != container.DEFAULT_GATEWAY_IP {
 		events.HandleInfo("found gateway/host IP", hostIp)
+		events.HandleMetaInfo("gateway_host", hostIp)
 	} else {
 		events.HandleInfo("did not find gateway/host IP", "")
 	}

@@ -38,7 +38,7 @@ func HasNamespace() (string, bool) {
 
 func HasEnv() (string, bool) {
 	if os.Getenv("KUBERNETES_SERVICE_HOST") != "" {
-		return "KUBERNETES_SERVICE_HOST", true
+		return "KUBERNETES_SERVICE_HOST:" + os.Getenv("KUBERNETES_SERVICE_HOST"), true
 	} else {
 		return "KUBERNETES_SERVICE_HOST", false
 	}

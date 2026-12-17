@@ -60,7 +60,8 @@ func (s *Service) IsKubernetesEnv() bool {
 	proof, success := kubernetes.HasEnv()
 	if success {
 		events.HandleMetaInfo("environment", "kubernetes")
-		events.HandleVulnerability(events.Kubernetes, "kubernetes environment variables found", "has_k8s_env_vars_informational", proof)
+		events.HandleMetaInfo("service_host", proof)
+		events.HandleInfo("kubernetes environment variables found", proof)
 		s.pod.Namespace = proof
 	} else {
 		events.HandleInfo("no environment variables found", proof)
